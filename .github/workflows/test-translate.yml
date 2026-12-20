@@ -1,0 +1,35 @@
+name: test-translate
+
+# اجرای دستی: هر مترجم را از IP سرورهای GitHub امتحان می‌کند تا ببینی کدوم‌ها اینجا کار می‌کنن و ترجمه‌شون چطوره.
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Runner IP
+        run: curl -s --max-time 10 https://api.ipify.org || true
+
+      - name: Test translators
+        env:
+          PYTHONUNBUFFERED: "1"
+          TRANSLATE_PROVIDERS: "cloudflare_llm,openai_compat,openai_compat2,deep,gtx,lingva,mymemory"
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          OPENAI_COMPAT_BASE_URL: ${{ secrets.OPENAI_COMPAT_BASE_URL }}
+          OPENAI_COMPAT_API_KEY: ${{ secrets.OPENAI_COMPAT_API_KEY }}
+          OPENAI_COMPAT_MODEL: ${{ secrets.OPENAI_COMPAT_MODEL }}
+          REQUEST_TIMEOUT: "30"
+        run: python test_translate.py
