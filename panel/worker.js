@@ -8,9 +8,12 @@
 //   WEBHOOK_SECRET (secret) یه رشته‌ی تصادفی (حروف انگلیسی، عدد، _ و -)
 //   GH_TOKEN (secret)       توکن fine-grained گیتهاب با دسترسی Contents و Actions (Read and write)
 //   ADMIN_ID                آیدی عددی ادمین
-//   GH_REPO                 مثل owner/repo
-//   GH_BRANCH               اختیاری، پیش‌فرض main
+//   GH_REPO                 ریپوی «داده» (خصوصی)؛ فایل‌های sources.txt و ... اینجا ویرایش می‌شن. مثل owner/data-repo
+//   GH_BRANCH               اختیاری، branch ریپوی داده؛ پیش‌فرض main
+//   GH_WORKFLOW_REPO        ریپوی «کد» (عمومی) که workflow ربات توش هست؛ اگه خالی باشه همان GH_REPO
+//   WORKFLOW_BRANCH         اختیاری، branch ریپوی کد؛ پیش‌فرض main
 //   WORKFLOW_FILE           اختیاری، پیش‌فرض run-bot.yml
+//   (توکن GH_TOKEN باید به هر دو ریپو دسترسی داشته باشه: Contents و Actions با Read and write)
 //   TIMEZONE                اختیاری، مثل Asia/Tehran (پیش‌فرض UTC)
 
 const ADD_PROMPT = "➕ منبع جدید را به شکل «نام = یوزرنیم» بنویس.\nمثال: Fox News = FoxNews";
@@ -95,8 +98,8 @@ const edit = (env, q, text, markup) =>
 const isAdmin = (env, from) => from && String(from.id) === String(env.ADMIN_ID);
 
 // ---------------------------------------------------------------- GitHub
-function gh(env, path, opts = {}) {
-  return fetch(`https://api.github.com/repos/${env.GH_REPO}${path}`, {
+function gh(env, path, opts = {}, repo = env.GH_REPO) {
+  return fetch(`https://api.github.com/repos/${repo}${path}`, {
     ...opts,
     headers: {
       Authorization: `Bearer ${env.GH_TOKEN}`,
@@ -108,6 +111,8 @@ function gh(env, path, opts = {}) {
   });
 }
 const branch = (env) => env.GH_BRANCH || "main";
+const workflowRepo = (env) => env.GH_WORKFLOW_REPO || env.GH_REPO;
+const workflowBranch = (env) => env.WORKFLOW_BRANCH || "main";
 const b64decode = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
 function b64encode(text) {
   let bin = "";
@@ -191,10 +196,12 @@ const hash = (s) => {
 };
 
 async function dispatch(env) {
-  const res = await gh(env, `/actions/workflows/${env.WORKFLOW_FILE || "run-bot.yml"}/dispatches`, {
-    method: "POST",
-    body: JSON.stringify({ ref: branch(env) }),
-  });
+  const res = await gh(
+    env,
+    `/actions/workflows/${env.WORKFLOW_FILE || "run-bot.yml"}/dispatches`,
+    { method: "POST", body: JSON.stringify({ ref: workflowBranch(env) }) },
+    workflowRepo(env),
+  );
   return res.status === 204 ? null : `GitHub ${res.status}: ${(await res.text()).slice(0, 150)}`;
 }
 
@@ -465,7 +472,7 @@ async function statusText(env) {
   const sources = parseSources((await loadList(env, "sources")).text);
   const filters = parseFilters((await loadList(env, "filters")).text);
   let text = `📊 وضعیت\n\nتعداد منابع: ${sources.length}\nتعداد فیلترها: ${filters.length}\n\nآخرین اجراها:\n`;
-  const res = await gh(env, `/actions/workflows/${env.WORKFLOW_FILE || "run-bot.yml"}/runs?per_page=4`);
+  const res = await gh(env, `/actions/workflows/${env.WORKFLOW_FILE || "run-bot.yml"}/runs?per_page=4`, {}, workflowRepo(env));
   if (!res.ok) return text + `(خواندن اجراها ممکن نشد: GitHub ${res.status})`;
   const runs = (await res.json()).workflow_runs || [];
   if (!runs.length) return text + "هنوز اجرایی ثبت نشده.";

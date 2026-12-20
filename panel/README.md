@@ -6,7 +6,7 @@
 
 ## ۱. توکن گیتهاب
 Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token:
-- Repository access: فقط ریپوی ربات
+- Repository access: **هر دو ریپو** (ریپوی داده‌ی خصوصی و ریپوی کد عمومی)
 - Repository permissions: **Contents = Read and write** و **Actions = Read and write**
 (می‌توانی توکن cron-job.org را ویرایش و Contents را هم به آن اضافه کنی، یا توکن جدید بسازی.)
 
@@ -15,8 +15,8 @@ Settings > Developer settings > Personal access tokens > Fine-grained tokens > G
 ۲. **Edit code** را بزن، کد پیش‌فرض را پاک کن و کل محتوای فایل `worker.js` را paste کن > **Deploy**.
 ۳. **Settings > Variables and Secrets** و اضافه کن:
    - Secret: `BOT_TOKEN` (توکن همین ربات)، `GH_TOKEN` (توکن مرحله‌ی ۱)، `WEBHOOK_SECRET` (یک رشته‌ی دلخواه فقط از حروف انگلیسی، عدد، `_` و `-`)
-   - Variable: `ADMIN_ID` (آیدی عددی تو)، `GH_REPO` (مثل `username/repo`)
-   - اختیاری: `GH_BRANCH` (پیش‌فرض `main`)، `WORKFLOW_FILE` (پیش‌فرض `run-bot.yml`)، `TIMEZONE` (مثل `Asia/Tehran`، پیش‌فرض UTC)
+   - Variable: `ADMIN_ID` (آیدی عددی تو)، `GH_REPO` (ریپوی **داده‌ی خصوصی**، مثل `username/news-bot-data`)، `GH_WORKFLOW_REPO` (ریپوی **کد عمومی** که workflow ربات توشه، مثل `username/news-bot-code`)
+   - اختیاری: `GH_BRANCH` (branch ریپوی داده؛ پیش‌فرض `main`)، `WORKFLOW_BRANCH` (branch ریپوی کد؛ پیش‌فرض `main`)، `WORKFLOW_FILE` (پیش‌فرض `run-bot.yml`)، `TIMEZONE` (مثل `Asia/Tehran`، پیش‌فرض UTC)
 ۴. دوباره **Deploy** کن و آدرس Worker را یادداشت کن (مثل `https://news-bot-panel.<sub>.workers.dev`).
 
 ## ۳. وصل کردن تلگرام به Worker
